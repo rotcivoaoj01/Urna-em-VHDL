@@ -124,7 +124,7 @@ begin
         assert LEDR(9) = '0' report "Sem erro apos reset" severity note;
 
         report "FIM DOS TESTES";
-        std.env.stop;
+        wait;
     end process;
 
 end architecture;
