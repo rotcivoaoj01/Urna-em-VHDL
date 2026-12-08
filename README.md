@@ -1,6 +1,6 @@
 # Urna Eletrônica Didática em FPGA DE10-Lite
 
-Urna eletrônica em **VHDL** para a placa **DE10-Lite**, controlada por uma FSM síncrona (`CLOCK_50`). O eleitor digita o candidato nas chaves, confirma com um botão e o voto é somado a um contador. A apuração aparece nos displays de sete segmentos.
+Urna eletrônica em **VHDL** para a placa **DE10-Lite**, controlada por uma FSM síncrona (`MAX10_CLK1_50`). O eleitor digita o candidato nas chaves, confirma com um botão e o voto é somado a um contador. A apuração aparece nos displays de sete segmentos.
 
 **Integrantes:** Gabriel Costa Begalli Rezende, Christopher Silvestre Rodrigues Evangelista e João Victor Souza Santos.
 
@@ -21,12 +21,56 @@ A DE10-Lite tem só `KEY0` e `KEY1`, então a apuração e o reset ficam em chav
 | `SW[7:4]` / `SW[3:0]` | Dezena / unidade do candidato, em BCD |
 | `SW[8]` | Modo apuração |
 | `SW[9]` | Reset (zera FSM e contadores) |
-| `HEX1–HEX0` | Número digitado; mensagens `Err` e `FIn` |
+| `HEX1–HEX0` | Número digitado; mensagens `Err` e `Fin` |
 | `HEX5–HEX4` / `HEX2–HEX0` | Na apuração: candidato / votos |
 | `LEDR[0]` | Código válido |
 | `LEDR[1]` | Voto registrado |
 | `LEDR[8]` | Modo apuração ativo |
 | `LEDR[9]` | Erro |
+
+---
+
+## Como Usar (Passo a Passo)
+
+### 1. Ligando e Preparando a Placa
+1. Conecte o cabo USB-Blaster e ligue a placa.
+2. Grave o arquivo `.sof` pelo Quartus (`Tools` -> `Programmer` -> `Start`).
+3. **Atenção:** Certifique-se de que o `SW[9]` (reset, o primeiro switch da esquerda) está **para baixo** (posição 0). Se ele estiver para cima, a urna ficará travada.
+
+### 2. Como Votar
+A entrada é em **BCD (Binário Codificado em Decimal)**. Como os candidatos são de 01 a 04, você usará apenas os switches da direita (`SW[3:0]`), deixando a dezena (`SW[7:4]`) em `0000`.
+
+| Para votar em... | Ligue APENAS estes switches | Display mostrará |
+| :--- | :--- | :--- |
+| **Candidato 01** | `SW[0]` | `01` |
+| **Candidato 02** | `SW[1]` | `02` |
+| **Candidato 03** | `SW[0]` + `SW[1]` | `03` |
+| **Candidato 04** | `SW[2]` | `04` |
+
+1. Posicione os switches conforme a tabela.
+2. Verifique se o **`LEDR[0]` acendeu** (indicando que o código é válido).
+3. Aperte o botão **`KEY[0]`** (Confirmar).
+4. Os displays mostrarão a mensagem **`Fin`** por cerca de 2 segundos e o `LEDR[1]` acenderá.
+5. **Importante:** Antes de votar no próximo candidato, **desligue todos os switches** (coloque em `00`) e depois ligue o switch do próximo candidato.
+
+> **Códigos Inválidos:** Se você digitar um código como `05`, `08` ou `00` e apertar `KEY[0]`, a urna mostrará a mensagem **`Err`** por 1,5 segundos e o voto **não será contado**.
+
+### 3. Como Consultar a Apuração
+1. Deixe os switches de votação em `00`.
+2. Suba o **`SW[8]`** (Modo Apuração).
+3. O `LEDR[8]` acenderá.
+4. Os displays mostrarão o candidato (`HEX5` e `HEX4`) e a quantidade de votos (`HEX2`, `HEX1` e `HEX0`).
+   * Exemplo: Se `HEX5-4` mostra `02` e `HEX2-0` mostra `003`, o candidato 02 tem 3 votos.
+5. Aperte **`KEY[0]`** para ir para o próximo candidato (01 -> 02 -> 03 -> 04 -> 01).
+6. Aperte **`KEY[1]`** para voltar ao candidato anterior.
+7. Para sair da apuração, abaixe o `SW[8]`.
+
+### 4. Como Resetar a Urna (Apagar todos os votos)
+1. Suba o **`SW[9]`** (Reset) por meio segundo.
+2. Abaixe o **`SW[9]`**.
+3. Todos os contadores serão zerados e a urna voltará ao estado inicial.
+
+---
 
 ## FSM
 
@@ -41,18 +85,3 @@ stateDiagram-v2
     INVALIDO --> DIGITANDO : fim do timer (~1,5 s)
     CONFIRMADO --> ESPERA : fim do timer (~2 s)
     APURACAO --> ESPERA : SW[8] = 0
-```
-
-- `SW[9] = 1` leva qualquer estado a ESPERA e zera os votos.
-- **Um voto por confirmação:** o contador soma só na entrada de CONFIRMADO, por um pulso de 1 ciclo. Depois do voto, ESPERA só aceita nova digitação após `SW[7:0] = 0`.
-- **Erro:** código inválido ou confirmação sem digitar mostra `Err`, acende `LEDR[9]` e não conta voto.
-
-## Módulos
-
-`top`, `sync_debounce`, `edge_detect`, `reg_voto`, `validador`, `contador_voto`, `fsm_urna`, `timer`, `bin_to_bcd`, `seg7_dec`.
-
-## Compilar
-
-1. Abrir o projeto no Quartus Prime Lite.
-2. Conferir a entidade de topo (`top`) e os pinos da DE10-Lite.
-3. Compilar e gravar o `.sof` pelo Programmer (USB-Blaster).
