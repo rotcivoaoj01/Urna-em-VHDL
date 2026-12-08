@@ -74,14 +74,21 @@ A entrada é em **BCD (Binário Codificado em Decimal)**. Como os candidatos sã
 
 ## FSM
 
+> **Nota:** O sinal `SW[9] = 1` (Reset) tem prioridade máxima e retorna a máquina de estados para `ESPERA` a partir de qualquer estado, além de zerar todos os contadores.
+
 ```mermaid
 stateDiagram-v2
     [*] --> ESPERA
     ESPERA --> DIGITANDO : SW[7:0] ≠ 0
+    ESPERA --> INVALIDO : KEY0 (código 00)
     ESPERA --> APURACAO : SW[8] = 1
-    DIGITANDO --> CONFIRMADO : KEY0 e código válido
-    DIGITANDO --> INVALIDO : KEY0 e código inválido ou vazio
-    DIGITANDO --> ESPERA : KEY1
-    INVALIDO --> DIGITANDO : fim do timer (~1,5 s)
+    
+    DIGITANDO --> CONFIRMADO : KEY0 e código válido (01 a 04)
+    DIGITANDO --> INVALIDO : KEY0 e código inválido
+    DIGITANDO --> ESPERA : KEY1 ou SW[7:0] = 0
+    
+    INVALIDO --> ESPERA : fim do timer (~1,5 s) e SW[7:0] = 0
+    INVALIDO --> DIGITANDO : fim do timer (~1,5 s) e SW[7:0] ≠ 0
+    
     CONFIRMADO --> ESPERA : fim do timer (~2 s)
     APURACAO --> ESPERA : SW[8] = 0
