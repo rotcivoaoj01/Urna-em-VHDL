@@ -30,25 +30,38 @@ architecture rtl of maquina_urna is
     signal estado, proximo_estado : tipo_estado;
     signal zero_visto : std_logic;
 begin
-    -- Registrador de estado + flag zero_visto
+    ----------------------------------------------------------------
+    -- Registrador de estado + flag zero_visto (CORRIGIDO)
+    --
+    -- Regras da flag zero_visto:
+    --   * reset              -> zero_visto = 1  (permite o 1º voto)
+    --   * numero = "00"      -> zero_visto = 1  (em QUALQUER estado)
+    --   * entra em DIGITANDO -> zero_visto = 0  (exige novo 00 depois)
+    --
+    -- Isso mantém a proteção contra voto duplo (o usuário ainda
+    -- precisa passar por 00 depois de cada voto), mas permite que o
+    -- 00 ocorra durante CONFIRMADO ("Fin"), o que é o comportamento
+    -- natural de quem já está preparando o próximo voto.
+    ----------------------------------------------------------------
     process(relogio, reset)
     begin
         if reset = '1' then
             estado     <= ESPERA;
-            zero_visto <= '0';
+            zero_visto <= '1';
         elsif rising_edge(relogio) then
             estado <= proximo_estado;
-            if estado = ESPERA then
-                if numero = "00000000" then
-                    zero_visto <= '1';
-                end if;
-            else
-                zero_visto <= '0';
+
+            if numero = "00000000" then
+                zero_visto <= '1';                -- viu 00 -> libera próxima digitação
+            elsif proximo_estado = DIGITANDO then
+                zero_visto <= '0';                -- entrou em DIGITANDO -> exige novo 00
             end if;
         end if;
     end process;
 
-    -- Lógica de próximo estado
+    ----------------------------------------------------------------
+    -- Lógica combinacional de próximo estado
+    ----------------------------------------------------------------
     process(estado, numero, chave_apuracao, pulso_key0, pulso_key1,
             valido, timer_inv_done, timer_conf_done, zero_visto)
     begin
@@ -92,7 +105,9 @@ begin
         end case;
     end process;
 
+    ----------------------------------------------------------------
     -- Saídas combinacionais
+    ----------------------------------------------------------------
     led_valido         <= '1' when estado = DIGITANDO and valido = '1' else '0';
     led_voto           <= '1' when estado = CONFIRMADO else '0';
     led_apuracao       <= '1' when estado = APURACAO else '0';

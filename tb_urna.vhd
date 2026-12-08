@@ -34,9 +34,9 @@ begin
             CICLOS_TIMER_CONF => 20
         )
         port map (
-            CLOCK_50 => relogio,
-            KEY      => KEY,
-            SW       => SW,
+            MAX10_CLK1_50 => relogio,   -- CORREÇÃO: nome da porta do topo
+            KEY           => KEY,
+            SW            => SW,
             HEX0 => HEX0, HEX1 => HEX1, HEX2 => HEX2,
             HEX3 => HEX3, HEX4 => HEX4, HEX5 => HEX5,
             LEDR => LEDR
@@ -123,8 +123,8 @@ begin
         wait for 5 * PERIODO_RELOGIO;
         assert LEDR(9) = '0' report "Sem erro apos reset" severity note;
 
-        report "FIM DOS TESTES";
-        wait;
+                report "FIM DOS TESTES";
+        wait;  -- Congela a simulação no tempo atual
     end process;
 
 end architecture;

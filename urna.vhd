@@ -9,16 +9,16 @@ entity urna is
         CICLOS_TIMER_CONF : integer := 100_000_000  -- 2 s @ 50 MHz
     );
     port (
-        CLOCK_50 : in  std_logic;
-        KEY      : in  std_logic_vector(1 downto 0);  -- KEY0, KEY1 (ativo baixo)
-        SW       : in  std_logic_vector(9 downto 0);
-        HEX0     : out std_logic_vector(6 downto 0);
-        HEX1     : out std_logic_vector(6 downto 0);
-        HEX2     : out std_logic_vector(6 downto 0);
-        HEX3     : out std_logic_vector(6 downto 0);
-        HEX4     : out std_logic_vector(6 downto 0);
-        HEX5     : out std_logic_vector(6 downto 0);
-        LEDR     : out std_logic_vector(9 downto 0)
+        MAX10_CLK1_50 : in  std_logic;                 -- 50 MHz (PIN_P11)
+        KEY           : in  std_logic_vector(1 downto 0);  -- KEY0, KEY1 (ativo baixo)
+        SW            : in  std_logic_vector(9 downto 0);
+        HEX0          : out std_logic_vector(6 downto 0);
+        HEX1          : out std_logic_vector(6 downto 0);
+        HEX2          : out std_logic_vector(6 downto 0);
+        HEX3          : out std_logic_vector(6 downto 0);
+        HEX4          : out std_logic_vector(6 downto 0);
+        HEX5          : out std_logic_vector(6 downto 0);
+        LEDR          : out std_logic_vector(9 downto 0)
     );
 end entity;
 
@@ -29,37 +29,37 @@ architecture rtl of urna is
     signal apuracao_sw    : std_logic;
 
     -- Botões
-    signal key0_db, key1_db     : std_logic;
+    signal key0_db, key1_db       : std_logic;
     signal pulso_key0, pulso_key1 : std_logic;
 
     -- Validador
     signal valido, vazio : std_logic;
 
     -- Máquina de estados
-    signal estado_saida      : std_logic_vector(2 downto 0);
-    signal led_valido        : std_logic;
-    signal led_voto          : std_logic;
-    signal led_apuracao      : std_logic;
-    signal led_erro          : std_logic;
-    signal pulso_voto        : std_logic;
-    signal candidato         : std_logic_vector(3 downto 0);
-    signal timer_inv_iniciar : std_logic;
-    signal timer_conf_iniciar: std_logic;
+    signal estado_saida       : std_logic_vector(2 downto 0);
+    signal led_valido         : std_logic;
+    signal led_voto           : std_logic;
+    signal led_apuracao       : std_logic;
+    signal led_erro           : std_logic;
+    signal pulso_voto         : std_logic;
+    signal candidato          : std_logic_vector(3 downto 0);
+    signal timer_inv_iniciar  : std_logic;
+    signal timer_conf_iniciar : std_logic;
 
     -- Temporizadores
     signal timer_inv_done, timer_conf_done : std_logic;
 
     -- Registrador de voto + pulso atrasado
-    signal voto_registrado   : std_logic_vector(3 downto 0);
+    signal voto_registrado     : std_logic_vector(3 downto 0);
     signal pulso_voto_atrasado : std_logic;
 
     -- Contadores
     signal contagem1, contagem2, contagem3, contagem4 : std_logic_vector(7 downto 0);
 
     -- Apuração
-    signal indice_apuracao   : std_logic_vector(1 downto 0);
-    signal candidato_apuracao: std_logic_vector(3 downto 0);
-    signal contagem_votos    : std_logic_vector(7 downto 0);
+    signal indice_apuracao    : std_logic_vector(1 downto 0);
+    signal candidato_apuracao : std_logic_vector(3 downto 0);
+    signal contagem_votos     : std_logic_vector(7 downto 0);
     signal bcd_centena, bcd_dezena, bcd_unidade : std_logic_vector(3 downto 0);
 
     -- Seletores dos displays
@@ -76,17 +76,17 @@ begin
     ----------------------------------------------------------------
     inst_db0: entity work.sincronizador_botao
         generic map (CICLOS_DEBOUNCE => CICLOS_DEBOUNCE)
-        port map (relogio => CLOCK_50, reset => reset, entrada_botao => KEY(0), saida_botao => key0_db);
+        port map (relogio => MAX10_CLK1_50, reset => reset, entrada_botao => KEY(0), saida_botao => key0_db);
 
     inst_db1: entity work.sincronizador_botao
         generic map (CICLOS_DEBOUNCE => CICLOS_DEBOUNCE)
-        port map (relogio => CLOCK_50, reset => reset, entrada_botao => KEY(1), saida_botao => key1_db);
+        port map (relogio => MAX10_CLK1_50, reset => reset, entrada_botao => KEY(1), saida_botao => key1_db);
 
     inst_edge0: entity work.detector_borda
-        port map (relogio => CLOCK_50, reset => reset, entrada_sinal => key0_db, pulso => pulso_key0);
+        port map (relogio => MAX10_CLK1_50, reset => reset, entrada_sinal => key0_db, pulso => pulso_key0);
 
     inst_edge1: entity work.detector_borda
-        port map (relogio => CLOCK_50, reset => reset, entrada_sinal => key1_db, pulso => pulso_key1);
+        port map (relogio => MAX10_CLK1_50, reset => reset, entrada_sinal => key1_db, pulso => pulso_key1);
 
     ----------------------------------------------------------------
     -- Validador
@@ -99,7 +99,7 @@ begin
     ----------------------------------------------------------------
     inst_maq: entity work.maquina_urna
         port map (
-            relogio            => CLOCK_50,
+            relogio            => MAX10_CLK1_50,
             reset              => reset,
             numero             => numero_sw,
             chave_apuracao     => apuracao_sw,
@@ -124,23 +124,23 @@ begin
     ----------------------------------------------------------------
     inst_tinv: entity work.temporizador
         generic map (CICLOS => CICLOS_TIMER_INV)
-        port map (relogio => CLOCK_50, reset => reset, iniciar => timer_inv_iniciar, concluido => timer_inv_done);
+        port map (relogio => MAX10_CLK1_50, reset => reset, iniciar => timer_inv_iniciar, concluido => timer_inv_done);
 
     inst_tconf: entity work.temporizador
         generic map (CICLOS => CICLOS_TIMER_CONF)
-        port map (relogio => CLOCK_50, reset => reset, iniciar => timer_conf_iniciar, concluido => timer_conf_done);
+        port map (relogio => MAX10_CLK1_50, reset => reset, iniciar => timer_conf_iniciar, concluido => timer_conf_done);
 
     ----------------------------------------------------------------
     -- Registro do voto + pulso atrasado 1 ciclo
     ----------------------------------------------------------------
     inst_regv: entity work.registrador_voto
-        port map (relogio => CLOCK_50, reset => reset, carregar => pulso_voto, dado => candidato, saida => voto_registrado);
+        port map (relogio => MAX10_CLK1_50, reset => reset, carregar => pulso_voto, dado => candidato, saida => voto_registrado);
 
-    process(CLOCK_50, reset)
+    process(MAX10_CLK1_50, reset)
     begin
         if reset = '1' then
             pulso_voto_atrasado <= '0';
-        elsif rising_edge(CLOCK_50) then
+        elsif rising_edge(MAX10_CLK1_50) then
             pulso_voto_atrasado <= pulso_voto;
         end if;
     end process;
@@ -150,7 +150,7 @@ begin
     ----------------------------------------------------------------
     inst_cont: entity work.contador_voto
         port map (
-            relogio    => CLOCK_50,
+            relogio    => MAX10_CLK1_50,
             reset      => reset,
             incrementa => pulso_voto_atrasado,
             seletor    => voto_registrado,
@@ -163,11 +163,11 @@ begin
     ----------------------------------------------------------------
     -- Modo apuração: índice do candidato (0..3)
     ----------------------------------------------------------------
-    process(CLOCK_50, reset)
+    process(MAX10_CLK1_50, reset)
     begin
         if reset = '1' then
             indice_apuracao <= "00";
-        elsif rising_edge(CLOCK_50) then
+        elsif rising_edge(MAX10_CLK1_50) then
             if estado_saida = "100" then  -- APURACAO
                 if pulso_key0 = '1' then
                     indice_apuracao <= std_logic_vector(unsigned(indice_apuracao) + 1);
