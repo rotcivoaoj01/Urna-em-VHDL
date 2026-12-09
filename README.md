@@ -2,7 +2,7 @@
 
 Urna eletrônica em **VHDL** para a placa **DE10-Lite**, controlada por uma FSM síncrona (`MAX10_CLK1_50`). O eleitor digita o candidato nas chaves, confirma com um botão e o voto é somado a um contador. A apuração aparece nos displays de sete segmentos.
 
-**Integrantes:** Gabriel Costa Begalli Rezende, Christopher Silvestre Rodrigues Evangelista e João Victor Souza Santos.
+**Integrantes:** Gabriel  Begalli , Christopher  Evangelista e João Victor Souza.
 
 ## Regras
 
